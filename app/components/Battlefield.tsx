@@ -1,13 +1,27 @@
-import { Html, OrbitControls, OrthographicCamera } from '@react-three/drei'
-import { Canvas, type ThreeEvent } from '@react-three/fiber'
-import { memo, useMemo } from 'react'
 import {
-  axialToWorld,
+  BowArrow,
+  Castle,
+  Crown,
+  Eye,
+  Footprints,
+  Shield,
+  Swords,
+  Trees,
+} from 'lucide-react'
+import { memo, useMemo, type CSSProperties } from 'react'
+import {
   CLASS_LABELS,
   hexKey,
   TEAM_META,
 } from '../game/rules'
-import type { HexTile, TeamId, UnitState } from '../game/types'
+import type {
+  Hex,
+  HexTile,
+  TeamId,
+  TerrainType,
+  UnitClass,
+  UnitState,
+} from '../game/types'
 
 interface BattlefieldProps {
   tiles: HexTile[]
@@ -20,135 +34,91 @@ interface BattlefieldProps {
   onUnitClick: (unit: UnitState) => void
 }
 
-const TERRAIN_COLORS = {
-  grass: '#394434',
-  mud: '#4a3b2d',
-  forest: '#2d382c',
-  stone: '#494842',
+type BoardStyle = CSSProperties & {
+  '--board-left': string
+  '--board-top': string
+  '--board-depth': string
+  '--unit-color'?: string
+  '--unit-glow'?: string
 }
 
-function Tree({ tile }: { tile: HexTile }) {
-  const [x, z] = axialToWorld(tile)
-  return (
-    <group position={[x + 0.28, tile.elevation + 0.05, z - 0.18]}>
-      <mesh castShadow position={[0, 0.48, 0]}>
-        <cylinderGeometry args={[0.08, 0.12, 0.95, 7]} />
-        <meshStandardMaterial color="#3a291f" roughness={1} />
-      </mesh>
-      <mesh castShadow position={[0, 1.05, 0]}>
-        <coneGeometry args={[0.48, 1.15, 8]} />
-        <meshStandardMaterial color="#1f3427" roughness={0.96} />
-      </mesh>
-    </group>
-  )
+const TERRAIN_LABELS: Record<TerrainType, string> = {
+  grass: 'Prairie',
+  mud: 'Boue',
+  forest: 'Forêt',
+  stone: 'Ruines',
 }
 
-function Ruin({ tile }: { tile: HexTile }) {
-  const [x, z] = axialToWorld(tile)
-  return (
-    <group position={[x + 0.25, tile.elevation + 0.08, z - 0.2]}>
-      <mesh castShadow position={[0, 0.3, 0]}>
-        <boxGeometry args={[0.55, 0.6, 0.22]} />
-        <meshStandardMaterial color="#5b5a53" roughness={0.95} />
-      </mesh>
-      <mesh castShadow position={[-0.2, 0.2, 0.22]} rotation={[0, 0.5, 0.22]}>
-        <boxGeometry args={[0.22, 0.4, 0.5]} />
-        <meshStandardMaterial color="#464741" roughness={1} />
-      </mesh>
-    </group>
-  )
+const UNIT_ICONS: Record<UnitClass, typeof Swords> = {
+  lord: Crown,
+  swordsman: Swords,
+  spearman: Shield,
+  archer: BowArrow,
+  crossbow: BowArrow,
+  knight: Shield,
+  scout: Eye,
 }
 
-interface HexMeshProps {
+function boardPosition(hex: Hex, elevation = 0): BoardStyle {
+  const x = 50 + (hex.q + hex.r / 2) * 10.4
+  const y = 50 + hex.r * 8.55 - elevation * 5
+
+  return {
+    '--board-left': `${x}%`,
+    '--board-top': `${y}%`,
+    '--board-depth': String(20 + (hex.r + 5) * 10 + hex.q),
+  }
+}
+
+interface HexButtonProps {
   tile: HexTile
   reachable: boolean
   occupied: boolean
   onClick: (tile: HexTile) => void
 }
 
-const HexMesh = memo(function HexMesh({
+const HexButton = memo(function HexButton({
   tile,
   reachable,
   occupied,
   onClick,
-}: HexMeshProps) {
-  const [x, z] = axialToWorld(tile)
-  const baseColor = TERRAIN_COLORS[tile.terrain]
+}: HexButtonProps) {
+  const isForest = tile.terrain === 'forest'
+  const isStone = tile.terrain === 'stone'
 
   return (
-    <group>
-      <mesh
-        receiveShadow
-        position={[x, tile.elevation - 0.14, z]}
-        rotation={[0, Math.PI / 6, 0]}
-        onClick={(event: ThreeEvent<MouseEvent>) => {
-          event.stopPropagation()
-          onClick(tile)
-        }}
-      >
-        <cylinderGeometry args={[0.97, 0.97, 0.28 + tile.elevation, 6]} />
-        <meshStandardMaterial
-          color={reachable ? '#8f7c45' : baseColor}
-          emissive={reachable ? '#50411f' : '#000000'}
-          emissiveIntensity={reachable ? 0.55 : 0}
-          roughness={0.92}
-        />
-      </mesh>
-      {reachable && !occupied && (
-        <mesh position={[x, tile.elevation + 0.028, z]} rotation={[-Math.PI / 2, 0, 0]}>
-          <ringGeometry args={[0.54, 0.64, 6]} />
-          <meshBasicMaterial color="#d4b766" transparent opacity={0.72} />
-        </mesh>
-      )}
-      {tile.terrain === 'forest' && <Tree tile={tile} />}
-      {tile.terrain === 'stone' && <Ruin tile={tile} />}
-    </group>
+    <button
+      aria-disabled={!reachable}
+      aria-label={`${TERRAIN_LABELS[tile.terrain]}${reachable ? ', déplacement possible' : ''}`}
+      className={[
+        'hex-tile',
+        `hex-tile--${tile.terrain}`,
+        reachable ? 'is-reachable' : '',
+        occupied ? 'is-occupied' : '',
+        tile.elevation > 0 ? 'is-elevated' : '',
+      ].filter(Boolean).join(' ')}
+      data-hex={hexKey(tile)}
+      onClick={() => onClick(tile)}
+      style={boardPosition(tile, tile.elevation)}
+      tabIndex={reachable ? 0 : -1}
+      type="button"
+    >
+      <span className="hex-tile__depth" />
+      <span className="hex-tile__face">
+        {isForest && <Trees aria-hidden="true" size={17} />}
+        {isStone && <Castle aria-hidden="true" size={16} />}
+        {tile.terrain === 'grass' && <span className="grass-tufts" aria-hidden="true" />}
+        {reachable && !occupied && (
+          <span className="move-marker" aria-hidden="true">
+            <Footprints size={15} />
+          </span>
+        )}
+      </span>
+    </button>
   )
 })
 
-function Weapon({ unitClass }: { unitClass: UnitState['unitClass'] }) {
-  if (unitClass === 'archer') {
-    return (
-      <mesh position={[0.36, 0.8, 0]} rotation={[0, Math.PI / 2, -0.25]}>
-        <torusGeometry args={[0.32, 0.026, 6, 20, Math.PI * 1.45]} />
-        <meshStandardMaterial color="#aa855b" roughness={0.8} />
-      </mesh>
-    )
-  }
-
-  if (unitClass === 'spearman') {
-    return (
-      <group position={[0.38, 0.85, 0]} rotation={[0, 0, -0.15]}>
-        <mesh>
-          <cylinderGeometry args={[0.022, 0.022, 1.85, 6]} />
-          <meshStandardMaterial color="#6b4c30" />
-        </mesh>
-        <mesh position={[0, 1.02, 0]}>
-          <coneGeometry args={[0.08, 0.28, 5]} />
-          <meshStandardMaterial color="#b7b5ae" metalness={0.75} roughness={0.3} />
-        </mesh>
-      </group>
-    )
-  }
-
-  if (unitClass === 'scout') {
-    return (
-      <mesh position={[0.38, 0.67, 0]} rotation={[0, 0, -0.35]}>
-        <boxGeometry args={[0.055, 0.78, 0.05]} />
-        <meshStandardMaterial color="#aaa7a0" metalness={0.72} roughness={0.35} />
-      </mesh>
-    )
-  }
-
-  return (
-    <mesh position={[0.4, 0.76, 0]} rotation={[0, 0, -0.18]}>
-      <boxGeometry args={[0.065, 0.95, 0.06]} />
-      <meshStandardMaterial color="#b7b8b4" metalness={0.82} roughness={0.27} />
-    </mesh>
-  )
-}
-
-interface UnitPawnProps {
+interface UnitPieceProps {
   unit: UnitState
   tile?: HexTile
   selected: boolean
@@ -157,76 +127,53 @@ interface UnitPawnProps {
   onClick: (unit: UnitState) => void
 }
 
-function UnitPawn({
+function UnitPiece({
   unit,
   tile,
   selected,
   targeted,
   current,
   onClick,
-}: UnitPawnProps) {
-  const [x, z] = axialToWorld(unit)
+}: UnitPieceProps) {
   const team = TEAM_META[unit.team]
-  const bodyColor = unit.acted ? '#4c4a45' : team.color
-  const facing = unit.team === 'ember' ? Math.PI : 0
+  const UnitIcon = UNIT_ICONS[unit.unitClass]
   const hpPercent = Math.max(0, (unit.hp / unit.maxHp) * 100)
+  const style = {
+    ...boardPosition(unit, tile?.elevation ?? 0),
+    '--unit-color': team.color,
+    '--unit-glow': team.glow,
+  } as BoardStyle
 
   return (
-    <group
-      position={[x, (tile?.elevation ?? 0) + 0.05, z]}
-      rotation={[0, facing, 0]}
-      onClick={(event: ThreeEvent<MouseEvent>) => {
-        event.stopPropagation()
-        onClick(unit)
-      }}
+    <button
+      aria-label={`${unit.name}, ${CLASS_LABELS[unit.unitClass]}, ${unit.hp} points de vie`}
+      aria-pressed={selected}
+      className={[
+        'unit-piece',
+        `unit-piece--${unit.team}`,
+        selected ? 'is-selected' : '',
+        targeted ? 'is-targeted' : '',
+        current ? 'is-current' : '',
+        unit.acted ? 'has-acted' : '',
+      ].filter(Boolean).join(' ')}
+      data-unit-id={unit.id}
+      onClick={() => onClick(unit)}
+      style={style}
+      type="button"
     >
-      {(selected || targeted) && (
-        <mesh position={[0, 0.04, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          <ringGeometry args={[0.48, 0.62, 32]} />
-          <meshBasicMaterial color={targeted ? '#e05d4f' : '#e6c76e'} transparent opacity={0.9} />
-        </mesh>
-      )}
-      <mesh castShadow position={[0, 0.55, 0]}>
-        <cylinderGeometry args={[0.24, 0.31, 0.82, 8]} />
-        <meshStandardMaterial
-          color={bodyColor}
-          roughness={0.78}
-          metalness={unit.unitClass === 'lord' ? 0.24 : 0.08}
-        />
-      </mesh>
-      <mesh castShadow position={[0, 1.1, 0]}>
-        <sphereGeometry args={[0.2, 16, 12]} />
-        <meshStandardMaterial color="#b9a183" roughness={0.85} />
-      </mesh>
-      <mesh castShadow position={[0, 1.22, 0]}>
-        <cylinderGeometry args={[0.22, 0.19, 0.25, 8]} />
-        <meshStandardMaterial color="#585b58" metalness={0.65} roughness={0.38} />
-      </mesh>
-      {unit.unitClass === 'lord' && (
-        <mesh position={[0, 1.42, 0]}>
-          <cylinderGeometry args={[0.18, 0.22, 0.18, 6]} />
-          <meshStandardMaterial color="#b7953e" metalness={0.78} roughness={0.3} />
-        </mesh>
-      )}
-      <Weapon unitClass={unit.unitClass} />
-      <Html
-        position={[0, 1.78, 0]}
-        center
-        distanceFactor={10}
-        style={{ pointerEvents: 'none' }}
-      >
-        <div className={`unit-tag ${current ? 'is-current' : ''}`}>
-          <div className="unit-tag__line">
-            <span>{unit.name}</span>
-            <small>Niv. {unit.level}</small>
-          </div>
-          <div className="unit-tag__class">{CLASS_LABELS[unit.unitClass]}</div>
-          <div className="unit-tag__health">
-            <span style={{ width: `${hpPercent}%`, backgroundColor: team.glow }} />
-          </div>
-        </div>
-      </Html>
-    </group>
+      <span className="unit-piece__name">
+        <strong>{unit.name}</strong>
+        <small>{CLASS_LABELS[unit.unitClass]}</small>
+      </span>
+      <span className="unit-piece__shadow" aria-hidden="true" />
+      <span className="unit-piece__standard" aria-hidden="true" />
+      <span className="unit-piece__body">
+        <UnitIcon aria-hidden="true" size={21} strokeWidth={1.7} />
+      </span>
+      <span className="unit-piece__health" aria-hidden="true">
+        <span style={{ width: `${hpPercent}%` }} />
+      </span>
+    </button>
   )
 }
 
@@ -250,59 +197,50 @@ export function Battlefield({
   )
 
   return (
-    <Canvas
-      shadows
-      dpr={[1, 1.5]}
-      gl={{ antialias: true, powerPreference: 'high-performance' }}
-      className="battlefield-canvas"
+    <div
+      aria-label="Champ de bataille tactique du Gué des Corbeaux"
+      className="battle-board"
+      data-testid="battle-board"
+      role="group"
     >
-      <color attach="background" args={['#151815']} />
-      <fog attach="fog" args={['#151815', 12, 24]} />
-      <OrthographicCamera makeDefault position={[9, 11, 10]} zoom={42} near={0.1} far={100} />
-      <OrbitControls
-        makeDefault
-        target={[0, 0, 0]}
-        enablePan
-        enableRotate={false}
-        minZoom={28}
-        maxZoom={68}
-        zoomSpeed={0.75}
-      />
-      <ambientLight intensity={0.85} color="#b9c1b0" />
-      <hemisphereLight args={['#9ba89d', '#2c2118', 1.15]} />
-      <directionalLight
-        castShadow
-        position={[-7, 12, 5]}
-        intensity={2.4}
-        color="#d9c9a9"
-        shadow-mapSize={[1024, 1024]}
-        shadow-camera-left={-12}
-        shadow-camera-right={12}
-        shadow-camera-top={12}
-        shadow-camera-bottom={-12}
-      />
-      {tiles.map((tile) => (
-        <HexMesh
-          key={hexKey(tile)}
-          tile={tile}
-          reachable={reachable.has(hexKey(tile))}
-          occupied={occupied.has(hexKey(tile))}
-          onClick={onTileClick}
-        />
-      ))}
-      {units
-        .filter((unit) => unit.hp > 0)
-        .map((unit) => (
-          <UnitPawn
-            key={unit.id}
-            unit={unit}
-            tile={tileByKey.get(hexKey(unit))}
-            selected={unit.id === selectedUnitId}
-            targeted={unit.id === targetUnitId}
-            current={unit.team === currentTeam && !unit.acted}
-            onClick={onUnitClick}
+      <div className="battle-board__vignette" aria-hidden="true" />
+      <div className="battle-board__river" aria-hidden="true" />
+      <div className="battle-board__bridge" aria-hidden="true" />
+      <div className="battle-board__fog battle-board__fog--one" aria-hidden="true" />
+      <div className="battle-board__fog battle-board__fog--two" aria-hidden="true" />
+
+      <div className="hex-layer">
+        {tiles.map((tile) => (
+          <HexButton
+            key={hexKey(tile)}
+            occupied={occupied.has(hexKey(tile))}
+            onClick={onTileClick}
+            reachable={reachable.has(hexKey(tile))}
+            tile={tile}
           />
         ))}
-    </Canvas>
+      </div>
+
+      <div className="unit-layer">
+        {units
+          .filter((unit) => unit.hp > 0)
+          .map((unit) => (
+            <UnitPiece
+              current={unit.team === currentTeam && !unit.acted}
+              key={unit.id}
+              onClick={onUnitClick}
+              selected={unit.id === selectedUnitId}
+              targeted={unit.id === targetUnitId}
+              tile={tileByKey.get(hexKey(unit))}
+              unit={unit}
+            />
+          ))}
+      </div>
+
+      <div className="battle-board__legend" aria-hidden="true">
+        <span><Shield size={13} /> Cendre</span>
+        <span><Swords size={13} /> Fer</span>
+      </div>
+    </div>
   )
 }

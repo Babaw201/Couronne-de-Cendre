@@ -1,14 +1,18 @@
 import {
   Anvil,
+  ArrowDown,
   Castle,
   ChevronRight,
   Coins,
   Cross,
+  Flag,
   Hammer,
   Lock,
+  Map,
   Shield,
   Swords,
   Trees,
+  Users,
   Wheat,
 } from 'lucide-react'
 import { CLASS_LABELS, createInitialUnits } from '../game/rules'
@@ -91,32 +95,63 @@ export function KingdomView({ onStartBattle }: KingdomViewProps) {
       </header>
 
       <section className="kingdom-hero" id="top">
-        <div className="kingdom-hero__mist" />
-        <div className="castle-scene" aria-hidden="true">
-          <div className="castle-scene__tower castle-scene__tower--left" />
-          <div className="castle-scene__keep" />
-          <div className="castle-scene__tower castle-scene__tower--right" />
-          <div className="castle-scene__wall" />
-        </div>
-        <div className="kingdom-hero__content">
-          <span className="eyebrow">Jour 18 · Automne</span>
-          <h1>La couronne attend<br />celui qui survivra.</h1>
-          <p>
-            Développez votre domaine, entraînez votre compagnie et protégez le seigneur
-            dont dépend toute votre maison.
-          </p>
-          <button className="primary-button primary-button--large" type="button" onClick={onStartBattle}>
-            <Swords size={20} /> Lancer l’escarmouche
-          </button>
-          <div className="hero-footnote">
-            <span><Shield size={14} /> Tour par tour</span>
-            <span>5 unités par maison</span>
-            <span>Démo locale jouable</span>
+        <div className="kingdom-hero__art" aria-hidden="true" />
+        <div className="kingdom-hero__grain" aria-hidden="true" />
+        <div className="kingdom-hero__mist kingdom-hero__mist--one" aria-hidden="true" />
+        <div className="kingdom-hero__mist kingdom-hero__mist--two" aria-hidden="true" />
+
+        <div className="kingdom-hero__layout">
+          <div className="kingdom-hero__content">
+            <div className="hero-kicker">
+              <span className="hero-kicker__line" />
+              <span>Chapitre I · Les cendres se lèvent</span>
+            </div>
+            <h1>Un royaume.<br />Cinq vies.<br /><em>Une couronne.</em></h1>
+            <p>
+              Chaque soldat porte un nom, des cicatrices et une loyauté. Fortifiez
+              Valcendre, formez votre compagnie et renversez le seigneur ennemi.
+            </p>
+            <div className="hero-actions">
+              <button className="primary-button primary-button--large" type="button" onClick={onStartBattle}>
+                <Swords size={20} /> Entrer dans la bataille
+              </button>
+              <a className="secondary-button" href="#compagnie">
+                Préparer la compagnie <ArrowDown size={17} />
+              </a>
+            </div>
+            <div className="hero-footnote">
+              <span><Shield size={14} /> Stratégie tour par tour</span>
+              <span><Users size={14} /> Deux joueurs en local</span>
+              <span><Map size={14} /> Plateau tactique</span>
+            </div>
           </div>
+
+          <aside className="war-dispatch">
+            <div className="war-dispatch__top">
+              <span className="eyebrow">Prochaine bataille</span>
+              <span className="threat-pill"><span /> Menace élevée</span>
+            </div>
+            <div className="war-dispatch__map" aria-hidden="true">
+              <span className="map-river" />
+              <span className="map-road" />
+              <span className="map-point map-point--home"><Castle size={15} /></span>
+              <span className="map-point map-point--enemy"><Flag size={15} /></span>
+            </div>
+            <div className="war-dispatch__copy">
+              <div>
+                <small>Le Gué des Corbeaux</small>
+                <strong>Maison du Fer</strong>
+              </div>
+              <span>5 contre 5</span>
+            </div>
+            <button className="war-dispatch__button" type="button" onClick={onStartBattle}>
+              Ouvrir la carte tactique <ChevronRight size={16} />
+            </button>
+          </aside>
         </div>
       </section>
 
-      <section className="kingdom-content">
+      <section className="kingdom-content" id="compagnie">
         <div className="content-heading">
           <div>
             <span className="eyebrow">Votre domaine</span>

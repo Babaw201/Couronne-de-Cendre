@@ -280,7 +280,7 @@ export function BattleView({ onBack }: BattleViewProps) {
         />
         <div className="battle-stage__hint">
           <Footprints size={15} />
-          Touchez une unité, puis une case éclairée. Pincez ou utilisez la molette pour zoomer.
+          Choisissez une unité, puis une case marquée. Les ennemis visibles peuvent être ciblés directement.
         </div>
 
         {winner && (
